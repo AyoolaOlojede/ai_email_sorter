@@ -1,0 +1,200 @@
+<div class="min-h-screen bg-gray-100">
+  <!-- Navigation -->
+  <nav class="bg-white shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between h-16">
+        <div class="flex items-center">
+          <.link href={~p"/dashboard"} class="text-gray-500 hover:text-gray-700 mr-4">
+            ← Back to Dashboard
+          </.link>
+          <h1 class="text-xl font-semibold text-gray-900"><%= @category.name %></h1>
+        </div>
+        <div class="flex items-center space-x-4">
+          <span class="text-sm text-gray-700">Welcome, <%= @user.name %></span>
+          <.link
+            href={~p"/auth/logout"}
+            class="text-sm text-red-600 hover:text-red-800"
+          >
+            Sign out
+          </.link>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+    <!-- Category Header -->
+    <div class="bg-white shadow rounded-lg mb-6">
+      <div class="px-4 py-5 sm:p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold text-gray-900"><%= @category.name %></h2>
+            <p class="mt-1 text-sm text-gray-600"><%= @category.description %></p>
+            <p class="mt-2 text-sm text-gray-500"><%= length(@emails) %> emails in this category</p>
+          </div>
+          <div class="flex space-x-3">
+            <button
+              id="select-all-btn"
+              class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
+              Select All
+            </button>
+            <button
+              id="bulk-archive-btn"
+              class="hidden inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+            >
+              Archive Selected
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Emails List -->
+    <div class="bg-white shadow rounded-lg">
+      <div class="px-4 py-5 sm:p-6">
+        <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">Emails</h3>
+        
+        <div class="space-y-4">
+          <%= for email <- @emails do %>
+            <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+              <div class="flex items-start space-x-3">
+                <input
+                  type="checkbox"
+                  class="email-checkbox h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded mt-1"
+                  data-email-id={email.id}
+                />
+                <div class="flex-1">
+                  <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                      <h4 class="text-sm font-medium text-gray-900"><%= email.subject %></h4>
+                      <p class="text-sm text-gray-500 mt-1">From: <%= email.from %></p>
+                      <p class="text-sm text-gray-500">To: <%= email.to %></p>
+                      <%= if email.ai_summary do %>
+                        <div class="mt-3 p-3 bg-blue-50 rounded-md">
+                          <p class="text-sm text-blue-800">
+                            <strong>AI Summary:</strong> <%= email.ai_summary %>
+                          </p>
+                        </div>
+                      <% end %>
+                      <div class="mt-2 text-xs text-gray-500">
+                        Received: <%= Calendar.strftime(email.inserted_at, "%B %d, %Y at %I:%M %p") %>
+                        <%= if email.processed_at do %>
+                          • Processed: <%= Calendar.strftime(email.processed_at, "%B %d, %Y at %I:%M %p") %>
+                        <% end %>
+                      </div>
+                    </div>
+                    <div class="ml-4 flex-shrink-0">
+                      <div class="flex space-x-2">
+                        <button
+                          class="text-sm text-blue-600 hover:text-blue-800 font-medium"
+                          onclick={"viewEmail('#{email.id}')"}
+                        >
+                          View
+                        </button>
+                        <button
+                          class="text-sm text-red-600 hover:text-red-800 font-medium"
+                          onclick={"archiveEmail('#{email.id}')"}
+                        >
+                          Archive
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+
+        <%= if @emails == [] do %>
+          <div class="text-center py-12">
+            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <h3 class="mt-2 text-sm font-medium text-gray-900">No emails in this category</h3>
+            <p class="mt-1 text-sm text-gray-500">Emails will appear here once they're categorized.</p>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Email Modal -->
+  <div id="email-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+    <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
+      <div class="mt-3">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-medium text-gray-900" id="modal-title">Email Details</h3>
+          <button
+            onclick="closeEmailModal()"
+            class="text-gray-400 hover:text-gray-600"
+          >
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="modal-content" class="text-sm text-gray-600">
+          <!-- Email content will be loaded here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Email selection functionality
+    document.addEventListener('DOMContentLoaded', function() {
+      const selectAllBtn = document.getElementById('select-all-btn');
+      const bulkArchiveBtn = document.getElementById('bulk-archive-btn');
+      const checkboxes = document.querySelectorAll('.email-checkbox');
+      
+      selectAllBtn.addEventListener('click', function() {
+        const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+        checkboxes.forEach(cb => cb.checked = !allChecked);
+        updateBulkActions();
+      });
+      
+      checkboxes.forEach(cb => {
+        cb.addEventListener('change', updateBulkActions);
+      });
+      
+      function updateBulkActions() {
+        const checkedBoxes = document.querySelectorAll('.email-checkbox:checked');
+        if (checkedBoxes.length > 0) {
+          bulkArchiveBtn.classList.remove('hidden');
+          bulkArchiveBtn.textContent = `Archive Selected (${checkedBoxes.length})`;
+        } else {
+          bulkArchiveBtn.classList.add('hidden');
+        }
+      }
+      
+      bulkArchiveBtn.addEventListener('click', function() {
+        const checkedBoxes = document.querySelectorAll('.email-checkbox:checked');
+        const emailIds = Array.from(checkedBoxes).map(cb => cb.dataset.emailId);
+        
+        if (confirm(`Are you sure you want to archive ${emailIds.length} emails?`)) {
+          // TODO: Implement bulk archive functionality
+          console.log('Archiving emails:', emailIds);
+        }
+      });
+    });
+    
+    function viewEmail(emailId) {
+      // TODO: Implement email viewing functionality
+      console.log('Viewing email:', emailId);
+      document.getElementById('email-modal').classList.remove('hidden');
+    }
+    
+    function closeEmailModal() {
+      document.getElementById('email-modal').classList.add('hidden');
+    }
+    
+    function archiveEmail(emailId) {
+      if (confirm('Are you sure you want to archive this email?')) {
+        // TODO: Implement single email archive functionality
+        console.log('Archiving email:', emailId);
+      }
+    }
+  </script>
+</div> 
